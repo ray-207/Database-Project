@@ -3,12 +3,17 @@ use kodesdb;
 -- Query 1
 START TRANSACTION;
 
+INSERT INTO ItemHistory(StockCode, PreviousPrice)
+SELECT StockCode, CurrentPrice
+FROM Items
+WHERE CurrentPrice < 5.00
+
 UPDATE Items
-SET Price = Price * 1.08
+SET CurrentPricePrice = CurrentPrice * 1.08
 WHERE Price < 5.00;
 
+SELECT * FROM items WHERE StockCode IN(SELECT StockCode IN ItemHistory);
 
-SELECT * FROM items;
 -- COMMIT;
 -- ROLLBACK;
 
