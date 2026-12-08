@@ -1,4 +1,4 @@
--- Update stock inventory 
+-- Update stock inventory upon making a transaction or returning an item
 DROP TRIGGER IF EXISTS stock_inventory_update;
 DELIMITER $$
 CREATE TRIGGER stock_inventory_update

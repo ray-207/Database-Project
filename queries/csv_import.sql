@@ -1,5 +1,7 @@
 USE kodesdb;
-
+    
+-- The line below is to enable local import. 
+-- However, there may be additional settings you need to do at MySQL Workbench 8.0.* 
 SET GLOBAL local_infile = ON;
 
 DROP TRIGGER IF EXISTS stock_inventory_update;
