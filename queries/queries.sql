@@ -43,7 +43,6 @@ WHERE `InvoiceID` = '536365';
 -- COMMIT;
 -- ROLLBACK;
 
--- Step 2: Choose ONE of the scenarios below (2a OR 2b).
 START TRANSACTION;
 INSERT INTO ItemOrder(`InvoiceID`, `StockCode`, `Quantity`, `BoughtPrice`)
 SELECT
@@ -56,19 +55,6 @@ WHERE t1.`InvoiceID` = '536365';
 
 -- COMMIT;
 -- ROLLBACK;
-
-START TRANSACTION;
-INSERT INTO ItemOrder(`InvoiceID`, `StockCode`, `Quantity`, `BoughtPrice`)
-SELECT
-    CONCAT('C', t1.`InvoiceID`),
-    t1.`StockCode`,
-    -2, 
-    t1.`BoughtPrice`
-FROM ItemOrder t1
-WHERE t1.`InvoiceID` = '536365'
-  AND t1.`StockCode` = '85123A'
-  AND t1.`Quantity` >= 2; 
-
 SELECT * FROM ItemOrder
 WHERE InvoiceID LIKE '%536365';
 
