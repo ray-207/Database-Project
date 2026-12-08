@@ -33,6 +33,21 @@ BEGIN
 END $$
 DELIMITER ;
 
+-- update when you return stuff
+DROP TRIGGER IF EXISTS stock_return_update;
+DELIMITER $$
+CREATE TRIGGER stock_return_update
+AFTER UPDATE ON ItemOrder
+FOR EACH ROW
+BEGIN
+    IF LEFT(NEW.InvoiceID, 1) = 'C' THEN
+        UPDATE Items
+        SET StockAvailable = StockAvailable + (OLD.Quantity - NEW.Quantity)
+        WHERE StockCode = NEW.StockCode;
+    END IF;
+END $$
+DELIMITER ;
+
 -- Contoh Trigger (Purchase & Return)
 START TRANSACTION;
 SET SQL_SAFE_UPDATES = 0;
