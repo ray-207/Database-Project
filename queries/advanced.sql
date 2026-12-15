@@ -62,12 +62,12 @@ CREATE TRIGGER stock_update_on_update
 AFTER UPDATE ON ItemOrder
 FOR EACH ROW
 BEGIN
-    IF OLD.InvoiceID <> NEW.InvoiceID OR OLD.StockCode <> NEW.StockCode THEN
+    IF OLD.InvoiceID != NEW.InvoiceID OR OLD.StockCode != NEW.StockCode THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'InvoiceID and StockCode of an order line cannot be changed';
     END IF;
 
-    IF LEFT(NEW.InvoiceID, 1) <> 'C' THEN
+    IF LEFT(NEW.InvoiceID, 1) != 'C' THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Sales records cannot be edited. Record a return (C invoice) instead';
     END IF;
@@ -88,7 +88,7 @@ BEGIN
     END IF;
 
     -- Only the difference goes back to stock: -3 - (-1) = -2 -> stock + 2
-    IF NEW.Quantity <> OLD.Quantity THEN
+    IF NEW.Quantity != OLD.Quantity THEN
         UPDATE Items
         SET StockAvailable = StockAvailable - (NEW.Quantity - OLD.Quantity)
         WHERE StockCode = NEW.StockCode
@@ -107,7 +107,7 @@ CREATE TRIGGER stock_update_on_delete
 AFTER DELETE ON ItemOrder
 FOR EACH ROW
 BEGIN
-    IF LEFT(OLD.InvoiceID, 1) <> 'C' THEN
+    IF LEFT(OLD.InvoiceID, 1) != 'C' THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Sales records cannot be deleted. Record a return (C invoice) instead';
     END IF;
