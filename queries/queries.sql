@@ -19,60 +19,45 @@ SELECT * FROM items WHERE StockCode IN(SELECT StockCode IN ItemHistory);
 
 
 -- Query 2: Order Cancellation Processing
--- Simulating a partial return of an invoice (You have to specify which item to return and how many to return)
-SET @invoice = '536365';
-SET @cancel = CONCAT('C', @invoice);
-SET @item = '85123A';
-SET @refund_qty = 2; 
-
--- basically, you want to do this, 
--- you first selec the amount of order you already cancelled,
--- then you just check weather you bought more item than you want and have returend, 
--- then just return
-
 START TRANSACTION;
 
-SELECT * FROM ItemOrder
-WHERE InvoiceID = @cancel AND StockCode = @item;
+INSERT INTO Invoices(`InvoiceID`, `InvoiceDate`, `CustomerID`)
+SELECT CONCAT('C', `InvoiceID`), NOW(), `CustomerID`
+FROM Invoices
+WHERE `InvoiceID` = '536365'
+  AND NOT EXISTS (SELECT 1 FROM Invoices WHERE `InvoiceID` = 'C536365');
 
-SET @bought = (
-    SELECT Quantity FROM ItemOrder
-    WHERE InvoiceID = @invoice AND StockCode = @item
-);
+-- Item already returned before -> merge into the existing return row
+UPDATE ItemOrder
+SET `Quantity` = `Quantity` - 1 -- Change 1 to n
+WHERE `InvoiceID` = 'C536365' AND `StockCode` = '85123A';
 
-SET @returned = COALESCE((
-    SELECT ABS(Quantity) FROM ItemOrder
-    WHERE InvoiceID = @cancel AND StockCode = @item
-), 0);
+--First return of this item -> new return row (skipped if Step 2 already found it)
+INSERT INTO ItemOrder(`InvoiceID`, `StockCode`, `Quantity`, `BoughtPrice`)
+SELECT 'C536365', `StockCode`, -1, `BoughtPrice` -- Change 1 to n (keep the minus sign)
+FROM ItemOrder
+WHERE `InvoiceID` = '536365' AND `StockCode` = '85123A'
+  AND NOT EXISTS (SELECT 1 FROM ItemOrder WHERE `InvoiceID` = 'C536365' AND `StockCode` = '85123A');
 
-INSERT INTO Invoices(InvoiceID, InvoiceDate, CustomerID)
-SELECT @cancel, NOW(), t1.CustomerID
-FROM Invoices t1
-WHERE t1.InvoiceID = @invoice
-  AND @refund_qty > 0
-  AND @bought - @returned >= @refund_qty
-  AND NOT EXISTS (
-      SELECT 1 FROM Invoices t2 WHERE t2.InvoiceID = @cancel
-  );
 
-INSERT INTO ItemOrder(InvoiceID, StockCode, Quantity, BoughtPrice)
-SELECT @cancel, t1.StockCode, -@refund_qty, t1.BoughtPrice
+-- Result of Query 2
+SELECT
+    t1.InvoiceID AS `Original Invoice`,
+    t2.InvoiceID AS `Return Invoice`,
+    t1.StockCode,
+    t3.ItemDescription,
+    t1.Quantity AS `Bought`,
+    IFNULL(ABS(t2.Quantity), 0) AS `Returned`,
+    t1.Quantity - IFNULL(ABS(t2.Quantity), 0) AS `Kept by Customer`,
+    t1.BoughtPrice,
+    IFNULL(ABS(t2.Quantity), 0) * t1.BoughtPrice AS `Refund`,
+    t3.StockAvailable AS `Current Stock`
 FROM ItemOrder t1
-WHERE t1.InvoiceID = @invoice
-  AND t1.StockCode = @item
-  AND @refund_qty > 0
-  AND @bought - @returned >= @refund_qty
-ON DUPLICATE KEY UPDATE
-    Quantity = ItemOrder.Quantity - @refund_qty;
-
-SELECT * FROM itemorder
-WHERE InvoiceID LIKE '%536365';
-
-SELECT * FROM invoices
-WHERE InvoiceID like '%536365';
-
--- COMMIT;
--- ROLLBACK;
+LEFT JOIN ItemOrder t2 ON t2.InvoiceID = CONCAT('C', t1.InvoiceID)
+                      AND t2.StockCode = t1.StockCode
+INNER JOIN Items t3 ON t3.StockCode = t1.StockCode
+WHERE t1.InvoiceID = '536365'
+ORDER BY t1.StockCode;
 
 
 -- Query 3: Regional Sales Breakdown
